@@ -2,19 +2,20 @@ import matplotlib.pyplot as plt
 import numpy as np
 import os
 import time
+import yaml
 
 import pypsa
 
 """Simple modelling of BECCS and DACCS co2 value chains.
     #TODO:
     - Rework pipeline modelling 
-    - Split script into multiple files: model components; optimization; plotting; cost and technology parameters (yaml); case study parameters (yaml)
-    - Write a new function in this file that adds model alternatives: CCU, electrcity generation
+    - Split script into multiple files: model components; optimization; plotting
+    - Write a new function in this file that adds model alternatives: electrcity generation
     - Add new script for data output and analysis in excel
     """
 
 
-def core_model(cost_and_tech_params, case_study_params):
+def base_model(cost_and_tech_params, case_study_params):
     """The core model consists of the following components:
         - atmosphere,
         - biomass supply,
@@ -117,7 +118,7 @@ def core_model(cost_and_tech_params, case_study_params):
         n.add("Bus", "heat", carrier="heat")
         
         # Loads
-        n.add("Load", "heat load", bus="heat", p_set=catp["heat_load"])
+        n.add("Load", "heat load", bus="heat", p_set=catp["heat_load_chpccs"])
         n.add("Load", "electricity load", bus="electricity", p_set=catp["electricity_load"])
 
         # Heat vent
@@ -252,15 +253,105 @@ def core_model(cost_and_tech_params, case_study_params):
     n = pypsa.Network()
     n.set_snapshots(range(csp["snapshots"]))
 
-    co2_atmosphere(n, catp=cost_and_tech_params)
-    biomass_supply(n, catp=cost_and_tech_params)
-    harbor_terminal_and_offshore_storage(n, catp=cost_and_tech_params)
-    electricity_and_heat_loads(n, catp=cost_and_tech_params)
-    chp_ccs_and_dac_hp(n, catp=cost_and_tech_params)
-    co2_transport(n, catp=cost_and_tech_params, land_distance=csp["co2_transport_land_distance"], sea_distance=csp["co2_transport_sea_distance"])
-    biomass_transport(n, catp=cost_and_tech_params, distance=csp["biomass_transport_distance"])
+    co2_atmosphere(n=n)
+    biomass_supply(n=n, catp=cost_and_tech_params)
+    harbor_terminal_and_offshore_storage(n=n, catp=cost_and_tech_params)
+    electricity_and_heat_loads(n=n, catp=cost_and_tech_params)
+    chp_ccs_and_dac_hp(n=n, catp=cost_and_tech_params)
+    co2_transport(n=n, catp=cost_and_tech_params, land_distance=csp["co2_transport_land_distance"], sea_distance=csp["co2_transport_sea_distance"])
+    biomass_transport(n=n, catp=cost_and_tech_params, distance=csp["biomass_transport_distance"])
 
     return n
+
+
+def model_CCU_extension(n, cost_and_tech_params, case_study_params):
+
+    def hydrogen_supply(n, catp):
+        """Hydrogen supply for other model components like methanol synthesis.
+
+        Args:
+            n (pypsa.Network): The pypsa network object.
+            catp (dict): A dictionary containing the cost and technology parameters.
+        """
+        
+        n.add("Carrier", "hydrogen")
+        n.add("Bus", "hydrogen", carrier="hydrogen", unit="t_hydrogen")
+
+        n.add("Generator", "hydrogen supply",
+            bus="hydrogen",
+            carrier="hydrogen",
+            p_nom_extendable=True,
+            marginal_cost=catp["hydrogen_mc"]
+            )
+
+    def methanol_demand(n, catp):
+        """Methanol demand for the methanol synthesis plant.
+
+        Args:
+            n (pypsa.Network): The pypsa network object.
+            catp (dict): A dictionary containing the cost and technology parameters.
+        """
+        
+        n.add("Carrier", "methanol")
+        n.add("Bus", "methanol", carrier="methanol", unit="t_methanol")
+
+        n.add("Load", "methanol demand", bus="methanol", p_set=catp["methanol_demand"])
+
+    def jet_fuel_demand(n, catp):
+        """Jet fuel demand for the power to jet fuel plant.
+
+        Args:
+            n (pypsa.Network): The pypsa network object.
+            catp (dict): A dictionary containing the cost and technology parameters.
+        """
+        
+        n.add("Carrier", "jet fuel")
+        n.add("Bus", "jet fuel", carrier="jet fuel", unit="t_jet_fuel")
+
+        n.add("Load", "jet fuel demand", bus="jet fuel", p_set=catp["jet_fuel_demand"])
+    
+    def methanol_from_hydrogen_and_co2(n, catp):
+        """Methanol synthesis from hydrogen and co2. Methanol plant is connected to the harbor terminal. 
+
+        Args:
+            n (pypsa.Network): The pypsa network object.
+            catp (dict): A dictionary containing the cost and technology parameters.
+        """
+
+        if "hydrogen" not in n.buses.index:
+            hydrogen_supply(n, catp)
+        if "methanol" not in n.buses.index:
+            methanol_demand(n, catp)
+
+        # DEA data sheet includes steam demand. This is incorporated in the electricity demand with a conversion efficiency of 100%. Process has waste heat that can be used for district heating.
+        n.add("Link", "methanol synthesis",
+            bus0="harbor terminal", bus1="hydrogen", bus2="electricity", bus3="methanol",
+            efficiency=catp["methanol_synthesis_h2_demand"], efficiency2=catp["methanol_synthesis_electricity_demand"], efficiency3=catp["methanol_synthesis_efficiency"],
+            p_nom_extendable=True, capital_cost=catp["methanol_synthesis_cc"], marginal_cost=catp["methanol_synthesis_mc"]
+            )
+
+    def power_to_jet_fuel(n, catp):
+        """Power to jet fuel from electricity and co2. Jet fuel plant is connected to the harbor terminal.
+
+        Args:
+            n (pypsa.Network): The pypsa network object.
+            catp (dict): A dictionary containing the cost and technology parameters.
+        """
+
+        if "jet fuel" not in n.buses.index:
+            jet_fuel_demand(n, catp)
+
+        n.add("Link", "power to jet fuel",
+            bus0="harbor terminal", bus1="electricity", bus2="jet fuel",
+            efficiency=catp["power_to_jet_fuel_co2_demand"], efficiency2=catp["power_to_jet_fuel_electricity_demand"], efficiency3=catp["power_to_jet_fuel_efficiency"],
+            p_nom_extendable=True, capital_cost=catp["power_to_jet_fuel_cc"], marginal_cost=catp["power_to_jet_fuel_mc"]
+            )
+
+    if case_study_params["CCU_extension"]["methanol_synthesis"]:
+        methanol_from_hydrogen_and_co2(n, cost_and_tech_params)
+
+    if case_study_params["CCU_extension"]["power_to_jet_fuel"]:
+        power_to_jet_fuel(n, cost_and_tech_params)
 
 
 def model_optimization_and_plot(n, save_path, show_or_save="show"):
@@ -288,7 +379,7 @@ def model_optimization_and_plot(n, save_path, show_or_save="show"):
     print(test)
 
     if condition == "optimal":
-        co2_stores = ["co2 atmosphere", "co2 captured harbor", "co2 stored offshore", "co2 captured chp", "co2 captured dac",]
+        co2_stores = ["co2 atmosphere", "co2 storage harbor terminal", "co2 stored offshore", "co2 captured chp", "co2 captured dac",]
         co2_stores_ax = plt.figure().add_subplot()
         n.stores_t.e[co2_stores].plot(ax=co2_stores_ax)
         n.model.variables["total_co2_emitted"].solution.to_pandas().plot(ax=co2_stores_ax, label="total co2 emitted")
@@ -322,66 +413,32 @@ def model_optimization_and_plot(n, save_path, show_or_save="show"):
         
     else:
         print(f"Optimization failed: {status}, {condition}")
-
+    
 
 
 if __name__ == "__main__":
 
+    show_or_save = "show"
     save_path = f"output_data/{int(time.time())}"
-    os.makedirs(save_path, exist_ok=True)
 
-    case_study_params = {
-        "snapshots": 3,
-        "co2_transport_land_distance": 1000, #km
-        "co2_transport_sea_distance": 1000, #km
-        "biomass_transport_distance": 100, #km
-    }
+    input_data = "input_data"
+    yaml_files = ["model_component_data.yaml", "market_data.yaml", "case_study_data.yaml"]
+    cost_and_tech_params, case_study_params = {}, {}
 
-    cost_and_tech_params = {
-        "electricity_load": 100, #MW/snapshot
-        "heat_load": 100, #MW/snapshot
-        "electricity_market_price": 10, #€/MWh
-        "biomass_potential": 1000,   #MWh of biomass available in every snapshot (generator) and initially (store)
-        "biomass_mc": 30, #€/MWh_biomass
-        "co2_rail_t_mc":0.01, # €/t_co2 transported/km
-        "co2_store_harbor_cc": 1000,  # €/t_co2 capacity
-        "chpccs_electric_eff": 0.35, #MWh_el / MWh_biomass
-        "chpccs_thermal_eff": 0.5, #MWh_th / MWh_biomass
-        "chpccs_co2_emissions": -0.161, # 0.0345 - 0.1955 t_co2 / MWh_biomass
-        "chpccs_co2_captured": 0.1955, #t_co2 / MWh_biomass
-        "chpccs_cc": 10000, #€/MW_biomass
-        "chpccs_mc": 300, #€/MWh_biomass
-        "co2_rail_t_eff": 1, #No losses during transport
-        "co2_rail_t_el_consum": -0.000035, #MWh / t_co2 transported / km
-        "co2_road_t_eff":1, #No losses during transport
-        "co2_road_t_co2_emissions": 0.0001, #t_co2 emitted / t_co2 transported / km
-        "co2_road_t_mc": 1.500, # €/t_co2 transported/km
-        "offshore_storage_capacity": 6e6, #t_co2
-        "co2_ship_t_eff": 1, #No losses during transport
-        "co2_ship_t_co2_emissions": 0.00001, #ton_co2 emitted / t_co2 transported / km
-        "co2_ship_t_mc": 0.01, # € / ton_co2 transported, 1000km of transport assumed
-        "co2_pipeline_offshore_t_eff": 1, #No losses during transport
-        "co2_pipeline_offshore_t_cc": 2400000, #€, 1000km of transport assumed
-        "biomass_rail_t_eff": 1, #No losses during transport
-        "biomass_rail_t_el_consum": -0.000035, #MWh/t_biomass/km
-        "biomass_rail_t_mc": 0.01, # €/t_biomass transported/km
-        "biomass_road_t_eff": 1, #No losses during transport
-        "biomass_road_t_co2_emissions": 0.00008, #t_co2 emitted / t_biomass transported/km
-        "biomass_road_t_mc": 1.50, # €/t_biomass transported/km
-        "co2_pipeline_onshore_t_efficiency": 1, #No losses during transport
-        "co2_pipeline_onshore_t_cc": 2000000, #€, 1000km of transport assumed
-        "dac_capture_eff": 1, # Not captured co2 is immediatly released to the atmosphere
-        "dac_electricity_consum": -0.35, # MWh_el / ton_co2 captured
-        "dac_heat_consum": -2, # MWh_th / ton_co2 captured
-        "dac_cc": 8, #€/ ton_co2 captured
-        "heat_pump_COP": 3, #coefficient of performance
-        "heat_pump_cc": 200000, #€ / MWh_el consumed
-        "chp_cc_co2_store_capacity": 1000, #t_co2
-        "dac_co2_store_capacity": 1000, #t_co2
-        "co2_in_atmosphere": 3.3e9, #t_co2
-
-    }
-
-    n = core_model(cost_and_tech_params, case_study_params)
+    for yaml_file in yaml_files:
+        with open(os.path.join(input_data, yaml_file), "r") as f:
+            data = yaml.safe_load(f)
+            if yaml_file == "model_component_data.yaml" or yaml_file == "market_data.yaml":
+                cost_and_tech_params.update(data)
+            elif yaml_file == "case_study_data.yaml":
+                case_study_params.update(data)
     
-    model_optimization_and_plot(n, save_path)
+    if show_or_save == "save":
+        os.makedirs(save_path)
+
+
+    n = base_model(cost_and_tech_params=cost_and_tech_params, case_study_params=case_study_params)
+
+    model_CCU_extension(n, cost_and_tech_params, case_study_params)
+    
+    model_optimization_and_plot(n=n, save_path=save_path, show_or_save=show_or_save)

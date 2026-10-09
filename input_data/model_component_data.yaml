@@ -1,0 +1,60 @@
+# co2 harbor terminal and offshore storage
+co2_store_harbor_cc: 1000  # €/t_co2 capacity
+offshore_storage_capacity: 6e6 #t_co2
+
+# chp+ccs
+chpccs_electric_eff: 0.35 #MWh_el / MWh_biomass
+chpccs_thermal_eff: 0.5 #MWh_th / MWh_biomass
+chpccs_co2_emissions: -0.161 # 0.0345 - 0.1955 t_co2 / MWh_biomass
+chpccs_co2_captured: 0.1955 #t_co2 / MWh_biomass
+chpccs_cc: 10000 #€/MW_biomass
+chpccs_mc: 300 #€/MWh_biomass
+chp_cc_co2_store_capacity: 1000 #t_co2
+
+# co2 land transport
+co2_rail_t_mc: 0.01 # €/t_co2 transported/km
+co2_rail_t_eff: 1 #No losses during transport
+co2_rail_t_el_consum: -0.000035 #MWh / t_co2 transported / km
+co2_road_t_eff: 1 #No losses during transport
+co2_road_t_co2_emissions: 0.0001 #t_co2 emitted / t_co2 transported / km
+co2_road_t_mc: 1.500 # €/t_co2 transported/km
+co2_pipeline_onshore_t_efficiency: 1 #No losses during transport
+co2_pipeline_onshore_t_cc: 2000000 #€ 1000km of transport assumed
+
+# co2 sea transport
+co2_ship_t_eff: 1 #No losses during transport
+co2_ship_t_co2_emissions: 0.00001 #ton_co2 emitted / t_co2 transported / km
+co2_ship_t_mc: 0.01 # € / ton_co2 transported 1000km of transport assumed
+co2_pipeline_offshore_t_eff: 1 #No losses during transport
+co2_pipeline_offshore_t_cc: 2400000 #€ 1000km of transport assumed
+
+# biomass land transport
+biomass_rail_t_eff: 1 #No losses during transport
+biomass_rail_t_el_consum: -0.000035 #MWh/t_biomass/km
+biomass_rail_t_mc: 0.01 # €/t_biomass transported/km
+biomass_road_t_eff: 1 #No losses during transport
+biomass_road_t_co2_emissions: 0.00008 #t_co2 emitted / t_biomass transported/km
+biomass_road_t_mc: 1.50 # €/t_biomass transported/km
+
+# dac+hp
+dac_capture_eff: 1 # Not captured co2 is immediatly released to the atmosphere
+dac_electricity_consum: -0.35 # MWh_el / ton_co2 captured
+dac_heat_consum: -2 # MWh_th / ton_co2 captured
+dac_cc: 8 #€/ ton_co2 captured
+heat_pump_COP: 3 #coefficient of performance
+heat_pump_cc: 200000 #€ / MWh_el consumed
+dac_co2_store_capacity: 1000 #t_co2
+
+# methanol synthesis
+methanol_synthesis_h2_demand: 0.5 # t_h2 / t_co2
+methanol_synthesis_electricity_demand: 0.3 # MWh_el / t_co2
+methanol_synthesis_efficiency: 0.7 # t_methanol / t_co2
+methanol_synthesis_cc: 10000 #€/t_co2
+methanol_synthesis_mc: 50 #€/t_co2
+
+# power to jet fuel
+power_to_jet_fuel_co2_demand: 0.5 # t_co2 / t_jet_fuel
+power_to_jet_fuel_electricity_demand: 0.3 # MWh_el / t_jet_fuel
+power_to_jet_fuel_efficiency: 0.7 # t_jet_fuel / t_co2
+power_to_jet_fuel_cc: 10000 #€/t_jet_fuel
+power_to_jet_fuel_mc: 50 #€/t_jet_fuel

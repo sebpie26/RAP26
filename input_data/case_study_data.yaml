@@ -1,0 +1,7 @@
+snapshots: 3
+co2_transport_land_distance: 1000 #km
+co2_transport_sea_distance: 1000 #km
+biomass_transport_distance: 100 #km
+CCU_extension: {
+        methanol_synthesis: False,
+        power_to_jet_fuel: False}
