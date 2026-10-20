@@ -1,18 +1,18 @@
 # electricity
-electricity_market_price: 10 #€/MWh
-electricity_load: 100 #MW/snapshot
+electricity_market_price: 89 # € / MWh_el
+electricity_load: 100 # MW / year
 
 # heat
-heat_load_chpccs: 100 #MW/snapshot
+heat_load_chpccs: 100 # MW / year
 
-biomass_potential: 1000   #MWh of biomass available in every snapshot (generator) and initially (store)
-biomass_mc: 30 #€/MWh_biomass
+biomass_potential: 1000   # MWh of biomass available in every snapshot (generator) and initially (store)
+biomass_mc: 158.33 #€ / t_biomass
 
 #hydrogen
-hydrogen_mc: 100 #€/t_hydrogen
+hydrogen_mc: 7150 # € / t_hydrogen
 
 # methanol
-methanol_demand: 100 #t_methanol / snapshot
+methanol_demand: 100 # t_methanol / year
 
 # jet fuel
-jet_fuel_demand: 100 #t_jet_fuel / snapshot
+jet_fuel_demand: 100 # t_jet_fuel / year

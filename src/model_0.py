@@ -6,12 +6,13 @@ import yaml
 
 import pypsa
 
+from result_output import shadow_price_report
+
 """Simple modelling of BECCS and DACCS co2 value chains.
     #TODO:
-    - Rework pipeline modelling 
-    - Split script into multiple files: model components; optimization; plotting
-    - Write a new function in this file that adds model alternatives: electrcity generation
-    - Add new script for data output and analysis in excel
+    - Split script into multiple files: model components; optimization; plotting/output
+    - Postponed: Write a new function in this file that adds model alternatives: electrcity generation
+    - Model stores and road, rail, ship transport more detailed.
     """
 
 
@@ -130,8 +131,8 @@ def base_model(cost_and_tech_params, case_study_params):
             p_min_pu=-1,
             )
 
-    def chp_ccs_and_dac_hp(n, catp):
-        """Biomass chp with a store and dac plant with a heat pump and store.
+    def chp_ccs_and_dac_eb(n, catp):
+        """Biomass chp with a store and dac plant with an electric boiler and store.
 
         Args:
             n (pypsa.Network): The pypsa network object.
@@ -157,9 +158,9 @@ def base_model(cost_and_tech_params, case_study_params):
             )
 
 
-        # DAC and heat pump
-        n.add("Carrier", "heat_heat_pump")
-        n.add("Bus", "heat_heat_pump", carrier="heat_heat_pump")
+        # DAC and electric boiler
+        """n.add("Carrier", "heat pump")
+        n.add("Bus", "heat pump", carrier="heat pump", unit="MWh_th")"""
         n.add("Carrier", "co2 captured dac")
         n.add("Bus", "co2 captured dac", carrier="co2 captured dac", unit="t_co2")
 
@@ -169,23 +170,22 @@ def base_model(cost_and_tech_params, case_study_params):
             bus="co2 captured dac",
             e_cyclic=True
             )
-        
+        """
         n.add("Link", "heat pump dac",
-                bus0="electricity", bus1="heat_heat_pump",
+                bus0="electricity", bus1="heat pump",
                 efficiency=catp["heat_pump_COP"],
                 p_nom_extendable=True, capital_cost=catp["heat_pump_cc"]
-                )
+                )"""
         
         n.add("Link", "dac",
-                bus0="co2 atmosphere", bus1="co2 captured dac", bus2="electricity", bus3="heat_heat_pump",
-                efficiency=catp["dac_capture_eff"], efficiency2=catp["dac_electricity_consum"], efficiency3=catp["dac_heat_consum"],
-                p_nom_extendable=True, capital_cost=catp["dac_cc"]
+                bus0="co2 atmosphere", bus1="co2 captured dac", bus2="electricity", #bus3="heat pump",
+                efficiency=catp["dac_capture_eff"], efficiency2=catp["dac_electricity_consum"], #efficiency3=catp["dac_heat_consum"],
+                p_nom_extendable=True, capital_cost=catp["dac_cc"], marginal_cost=catp["dac_mc"]
                 )
 
     def co2_transport(n, catp, land_distance=1000, sea_distance=1000):
         """Land and sea transport of co2 from dac and chp+ccs to harbor terminal and offshore storage.
         Current technologies are rail, road, pipeline and ship.
-        #TODO: Both pipelines needs to be modelled in p_nom_mod.
 
         Args:
             n (pypsa.Network): The pypsa network object.
@@ -197,35 +197,42 @@ def base_model(cost_and_tech_params, case_study_params):
         for start in ["chp", "dac"]:
             n.add("Link", f"co2 rail transport {start}",
                 bus0=f"co2 captured {start}", bus1="harbor terminal", bus2="electricity",
-                efficiency=catp["co2_rail_t_eff"], efficiency2=catp["co2_rail_t_el_consum"] * land_distance,
-                p_nom_extendable=True, marginal_cost=catp["co2_rail_t_mc"] * land_distance
+                efficiency=catp["co2_rail_eff"], efficiency2=catp["co2_rail_el_consum"] * land_distance,
+                p_nom_extendable=True, marginal_cost=catp["co2_rail_mc"] * land_distance
                 )
 
             n.add("Link", f"co2 road transport {start}",
                 bus0=f"co2 captured {start}", bus1="harbor terminal", bus2="co2 atmosphere",
-                efficiency=catp["co2_road_t_eff"], efficiency2=catp["co2_road_t_co2_emissions"] * land_distance,
-                p_nom_extendable=True, marginal_cost=catp["co2_road_t_mc"] * land_distance
+                efficiency=catp["co2_road_eff"], efficiency2=catp["co2_road_co2_emissions"] * land_distance,
+                p_nom_extendable=True, marginal_cost=catp["co2_road_mc"] * land_distance
                 )
 
-            n.add("Link", f"co2 pipeline onshore transport {start}",
-                    bus0=f"co2 captured {start}", bus1="harbor terminal",
-                    efficiency=catp["co2_pipeline_onshore_t_efficiency"],
-                    p_nom_extendable=True, capital_cost=catp["co2_pipeline_onshore_t_cc"]
-                    )
+            for size in ["small", "medium", "large"]:
+                n.add("Link", f"co2 pipeline {start} {size}",
+                        bus0=f"co2 captured {start}", bus1="harbor terminal", bus2="electricity",
+                        efficiency=catp["co2_pipeline_efficiency"], efficiency2=catp[f"co2_pipeline_electricity_demand_{size}"]*land_distance,
+                        p_nom_extendable=True,
+                        p_nom_mod=catp[f"co2_pipeline_module_size_{size}"],
+                        capital_cost=catp[f"co2_pipeline_cc_{size}"]*land_distance + catp["compressor_station_cc"]*max(1, round(land_distance/catp["distance_between_compressor_stations_land"])),
+                        marginal_cost=catp["co2_pipeline_fixed_om"]*land_distance
+                        )
 
         
 
         # Sea transport from harbor to offshore co2 storage, assumed 1000km
         n.add("Link", "co2 ship transport",
             bus0="harbor terminal", bus1="co2 stored offshore", bus2="co2 atmosphere",
-            efficiency=catp["co2_ship_t_eff"], efficiency2=catp["co2_ship_t_co2_emissions"] * sea_distance,
-            p_nom_extendable=True, marginal_cost=catp["co2_ship_t_mc"] * sea_distance
+            efficiency=catp["co2_ship_eff"], efficiency2=catp["co2_ship_co2_emissions"] * sea_distance,
+            p_nom_extendable=True, marginal_cost=catp["co2_ship_mc"] * sea_distance
             )
 
-        n.add("Link", "co2 pipeline offshore transport",
-            bus0="harbor terminal", bus1="co2 stored offshore",
-            efficiency=catp["co2_pipeline_offshore_t_eff"],
-            p_nom_extendable=True, capital_cost=catp["co2_pipeline_offshore_t_cc"]
+        n.add("Link", "co2 offshore pipeline",
+            bus0="harbor terminal", bus1="co2 stored offshore", bus2="electricity",
+            efficiency=catp["co2_pipeline_efficiency"], efficiency2=catp[f"co2_pipeline_electricity_demand_offshore"]*sea_distance,
+            p_nom_extendable=True,
+            p_nom_mod=catp["co2_pipeline_module_size_offshore"],
+            capital_cost=catp["co2_pipeline_cc_offshore"]*sea_distance + catp["compressor_station_cc"]*max(1, round(sea_distance/catp["distance_between_compressor_stations_sea"])),
+            marginal_cost=catp["co2_pipeline_fixed_om"]*sea_distance
             )
 
     def biomass_transport(n, catp, distance=100):
@@ -239,15 +246,16 @@ def base_model(cost_and_tech_params, case_study_params):
         
         n.add("Link", "biomass rail transport",
             bus0="solid biomass dealer", bus1="solid biomass chp feed", bus2="electricity",
-            efficiency=catp["biomass_rail_t_eff"], efficiency2=catp["biomass_rail_t_el_consum"] * distance,
-            p_nom_extendable=True, marginal_cost=catp["biomass_rail_t_mc"] * distance
+            efficiency=catp["biomass_rail_eff"], efficiency2=catp["biomass_rail_el_consum"] * distance,
+            p_nom_extendable=True, marginal_cost=catp["biomass_rail_mc"] * distance
             )
     
         n.add("Link", "biomass road transport",
                 bus0="solid biomass dealer", bus1="solid biomass chp feed", bus2="co2 atmosphere",
-                efficiency=catp["biomass_road_t_eff"], efficiency2=catp["biomass_road_t_co2_emissions"] * distance,
-                p_nom_extendable=True, marginal_cost=catp["biomass_road_t_mc"] * distance
+                efficiency=catp["biomass_road_eff"], efficiency2=catp["biomass_road_co2_emissions"] * distance,
+                p_nom_extendable=True, marginal_cost=catp["biomass_road_mc"] * distance
                 )
+
 
     csp = case_study_params
     n = pypsa.Network()
@@ -257,7 +265,7 @@ def base_model(cost_and_tech_params, case_study_params):
     biomass_supply(n=n, catp=cost_and_tech_params)
     harbor_terminal_and_offshore_storage(n=n, catp=cost_and_tech_params)
     electricity_and_heat_loads(n=n, catp=cost_and_tech_params)
-    chp_ccs_and_dac_hp(n=n, catp=cost_and_tech_params)
+    chp_ccs_and_dac_eb(n=n, catp=cost_and_tech_params)
     co2_transport(n=n, catp=cost_and_tech_params, land_distance=csp["co2_transport_land_distance"], sea_distance=csp["co2_transport_sea_distance"])
     biomass_transport(n=n, catp=cost_and_tech_params, distance=csp["biomass_transport_distance"])
 
@@ -343,7 +351,7 @@ def model_CCU_extension(n, cost_and_tech_params, case_study_params):
 
         n.add("Link", "power to jet fuel",
             bus0="harbor terminal", bus1="electricity", bus2="jet fuel",
-            efficiency=catp["power_to_jet_fuel_co2_demand"], efficiency2=catp["power_to_jet_fuel_electricity_demand"], efficiency3=catp["power_to_jet_fuel_efficiency"],
+            efficiency=catp["power_to_jet_fuel_electricity_demand"], efficiency2=catp["power_to_jet_fuel_efficiency"],
             p_nom_extendable=True, capital_cost=catp["power_to_jet_fuel_cc"], marginal_cost=catp["power_to_jet_fuel_mc"]
             )
 
@@ -382,15 +390,14 @@ def model_optimization_and_plot(n, save_path, show_or_save="show"):
         co2_stores = ["co2 atmosphere", "co2 storage harbor terminal", "co2 stored offshore", "co2 captured chp", "co2 captured dac",]
         co2_stores_ax = plt.figure().add_subplot()
         n.stores_t.e[co2_stores].plot(ax=co2_stores_ax)
-        n.model.variables["total_co2_emitted"].solution.to_pandas().plot(ax=co2_stores_ax, label="total co2 emitted")
+        #n.model.variables["total_co2_emitted"].solution.to_pandas().plot(ax=co2_stores_ax, label="total co2 emitted")
 
-        co2_transport_links = [link for link in n.links_t.p0 if "co2" in link and "transport" in link]
+        co2_transport_links = [link for link in n.links_t.p0 if "co2" in link]
         co2_transport_links_ax = n.links_t.p0[co2_transport_links].plot()
 
-        co2_sources_ax = plt.figure().add_subplot()
-        n.links_t.p4["chp+ccs"].plot(ax=co2_sources_ax, label="chp with ccs")
-        n.links_t.p1["dac"].plot(ax=co2_sources_ax, label="dac")
-
+        co2_sources = [link for link in n.links_t.p0 if "co2" not in link and "transport" not in link]
+        co2_sources_ax = n.links_t.p0[co2_sources].plot()
+        
         #generators_ax = n.generators_t.p.plot()
 
         plot_dict = {"co2_stores": co2_stores_ax,
@@ -418,15 +425,15 @@ def model_optimization_and_plot(n, save_path, show_or_save="show"):
 
 if __name__ == "__main__":
 
-    show_or_save = "show"
+    show_or_save = "save"
     save_path = f"output_data/{int(time.time())}"
 
-    input_data = "input_data"
+
     yaml_files = ["model_component_data.yaml", "market_data.yaml", "case_study_data.yaml"]
     cost_and_tech_params, case_study_params = {}, {}
 
     for yaml_file in yaml_files:
-        with open(os.path.join(input_data, yaml_file), "r") as f:
+        with open(os.path.join("input_data", yaml_file), "r") as f:
             data = yaml.safe_load(f)
             if yaml_file == "model_component_data.yaml" or yaml_file == "market_data.yaml":
                 cost_and_tech_params.update(data)
@@ -442,3 +449,5 @@ if __name__ == "__main__":
     model_CCU_extension(n, cost_and_tech_params, case_study_params)
     
     model_optimization_and_plot(n=n, save_path=save_path, show_or_save=show_or_save)
+
+    rep = shadow_price_report(n, save_path=save_path)
