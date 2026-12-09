@@ -1,78 +1,141 @@
+# Values with a "see sheet" comment are calculated in model_input_parameters.xlsx
 # co2 harbor terminal and offshore storage
-co2_store_harbor_cc: 1000  # €/t_co2 capacity
-offshore_storage_capacity: 6e6 #t_co2
+co2_store_cc: 3800 # €/t_CO2; see sheet 'co2_store'
+co2_store_om: 114 # €/t_CO2/yr; see sheet 'co2_store'
+lifetime_co2_store: 25 # yr; see sheet 'co2_store'
+co2_offshore_store_cc: 139.202 # €/(t_CO2/yr); see sheet 'offshore_store'
+co2_offshore_store_om: 3.9099 # €/(t_CO2/yr)/yr; see sheet 'offshore_store'
+co2_offshore_store_mc: 0 # €/t_CO2; see sheet 'offshore_store'
+offshore_storage_availability: 10000 # t_CO2; upper bound on the offshore store capacity
+offshore_storage_availability_range: [10000, 100000]
+lifetime_co2_offshore_store: 30 # yr; see sheet 'offshore_store'
+co2_boffer_to_offshore_efficiency: 1 # t/t; see sheet 'offshore_store'
 
 # chp+ccs
-chpccs_electric_eff: 1.482171528 # MWh_el / t_biomass
-chpccs_thermal_eff: 2.935808486 #MWh_th / t_biomass
-chpccs_co2_emissions: 0.145152083 # t_co2 / t_biomass
-chpccs_co2_captured: 1.790209028 # t_co2 / t_biomass
-chpccs_cc: 2021.442715 #€ / t_biomass/year
-chpccs_mc: 59.09035117 #€ / t_biomass/year / year
-chp_cc_co2_store_capacity: 1000 #t_co2
+chpccs_electric_eff: 1.35519 # MWh_el/t_DM; see sheet 'chp+ccs'
+chpccs_thermal_eff: 2.78346 # MWh_th/t_DM; see sheet 'chp+ccs'
+chpccs_co2_emissions: 0.186869 # t_CO2/t_DM; see sheet 'chp+ccs'
+chpccs_co2_captured: 1.68182 # t_CO2/t_DM; see sheet 'chp+ccs'
+chpccs_cc: 999.105 # €/(t_DM/yr); see sheet 'chp+ccs'
+chpccs_om: 29.4072 # €/(t_DM/yr)/yr; see sheet 'chp+ccs'
+chpccs_mc: 11.0653 # €/t_DM; see sheet 'chp+ccs'
+lifetime_chpccs: 25 # yr; see sheet 'chp+ccs'
+chp_cc_co2_capture_capacity: 800000 #t_co2/year
 
 
 # co2 transport
-co2_rail_mc: 0.01 # €/t_co2 transported/km
-co2_rail_eff: 1 #No losses during transport
-co2_rail_el_consum: -0.000035 #MWh / t_co2 transported / km
+buffer_storage_capacity_factor: 1.5
 
-co2_road_eff: 1 #No losses during transport
-co2_road_co2_emissions: 0.0001 #t_co2 emitted / t_co2 transported / km
-co2_road_mc: 1.500 # €/t_co2 transported/km
+co2_rail_eff: 1 # t/t; see sheet 'co2transport'
+co2_rail_el_consum: -3.61111e-05 # MWh_el/t_CO2/km; see sheet 'co2transport'
+co2_rail_train_capacity: 1240 # t_CO2/train; see sheet 'co2transport'
+co2_rail_cc_payload: 2686.73 # €/t_payload; see sheet 'co2transport'
+rail_speed: 17.9281 # km/h; see sheet 'co2transport'
+rail_handling_time: 24 # h; see sheet 'co2transport'
+rail_available_hours: 8256 # h/yr; see sheet 'co2transport'
+co2_rail_mc: 0.0327022 # €/t_CO2/km; see sheet 'co2transport'
+lifetime_co2_rail: 25 # yr; see sheet 'co2transport'
 
-co2_pipeline_efficiency: 1 #No losses during transport
-co2_pipeline_electricity_demand_small: 0.5256 # MWh / t_co2 / km
-co2_pipeline_electricity_demand_medium: 0.3504 # MWh / t_co2 / km
-co2_pipeline_electricity_demand_large: 0.1752 # MWh / t_co2 / km
-co2_pipeline_electricity_demand_offshore: 0.1752 # MWh / t_co2 / km
-co2_pipeline_module_size_small: 175200 #range: 10 - 30 t_co2/h = 87600 - 262800 t_co2/a
-co2_pipeline_module_size_medium: 657000 #range: 30 - 12 t_co2/h = 262800 - 1051200 t_co2/a
-co2_pipeline_module_size_large: 2715600 #range: 120 - 500 t_co2/h = 1051200 - 4380000 t_co2/a
-co2_pipeline_module_size_offshore: 2715600 #range: 120 - 500 t_co2/h = 1051200 - 4380000 t_co2/a
-co2_pipeline_cc_small: 15000 # € / km
-co2_pipeline_cc_medium: 8000 # € / km
-co2_pipeline_cc_large: 2300 # € / km
-co2_pipeline_cc_offshore: 4000 # € / km
-compressor_station_cc: 4000000 # €
-distance_between_compressor_stations_land: 100 # km
-distance_between_compressor_stations_sea: 500 # km
-co2_pipeline_fixed_om: 0.0022831 # € / t_co2 yearly capacity / km
+co2_road_eff: 1 # t/t; see sheet 'co2transport'
+co2_road_co2_emissions: 4.26816e-05 # t_CO2/t_CO2/km; see sheet 'co2transport'
+co2_road_truck_capacity: 30 # t_CO2/truck; see sheet 'co2transport'
+co2_road_cc: 0 # €/(t_CO2/yr); see sheet 'co2transport'
+co2_road_mc1: 3.6328 # €/t_CO2; see sheet 'co2transport'
+co2_road_mc2: 0.13384 # €/t_CO2/km; see sheet 'co2transport'
+lifetime_co2_road: 10 # yr; see sheet 'co2transport'
 
-co2_ship_eff: 1 #No losses during transport
-co2_ship_co2_emissions: 0.00001 #ton_co2 emitted / t_co2 transported / km
-co2_ship_mc: 0.01 # € / ton_co2 transported 1000km of transport assumed
+co2_pipeline_efficiency: 1 # t/t; see sheet 'co2transport'
+co2_pipeline_inlet_electricity_land: -0.1 # MWh_el/t_CO2; see sheet 'co2transport'
+co2_pipeline_inlet_electricity_offshore: -0.00454545 # MWh_el/t_CO2; see sheet 'co2transport'
+co2_pipeline_electricity_demand_small: -2.05761e-05 # MWh_el/t_CO2/km; see sheet 'co2transport'
+co2_pipeline_electricity_demand_medium: -2.05761e-05 # MWh_el/t_CO2/km; see sheet 'co2transport'
+co2_pipeline_electricity_demand_large: -2.05761e-05 # MWh_el/t_CO2/km; see sheet 'co2transport'
+co2_pipeline_electricity_demand_offshore: -4.11523e-06 # MWh_el/t_CO2/km; see sheet 'co2transport'
+co2_pipeline_module_size_small: 87600 # t_CO2/yr; see sheet 'co2transport'
+co2_pipeline_module_size_medium: 700800 # t_CO2/yr; see sheet 'co2transport'
+co2_pipeline_module_size_large: 1051200 # t_CO2/yr; see sheet 'co2transport'
+co2_pipeline_module_size_offshore: 1051200 # t_CO2/yr; see sheet 'co2transport'
+co2_pipeline_cc_small: 14.8402 # €/(t_CO2/yr)/km; see sheet 'co2transport'
+co2_pipeline_cc_medium: 2.05479 # €/(t_CO2/yr)/km; see sheet 'co2transport'
+co2_pipeline_cc_large: 1.48402 # €/(t_CO2/yr)/km; see sheet 'co2transport'
+co2_pipeline_cc_offshore: 3.76712 # €/(t_CO2/yr)/km; see sheet 'co2transport'
+compressor_station_cc: 9.98858 # €/(t_CO2/yr); see sheet 'co2transport'
+distance_between_compressor_stations_land: 100 # km; see sheet 'co2transport'
+distance_between_compressor_stations_sea: 500 # km; see sheet 'co2transport'
+co2_pipeline_fixed_om: 0.00228311 # €/(t_CO2/yr)/yr/km; see sheet 'co2transport'
+lifetime_co2_pipeline: 50 # yr; see sheet 'co2transport'
 
+co2_ship_eff: 1 # t/t; see sheet 'co2transport'
+co2_ship_co2_emissions_small: 1.86589e-05 # t_CO2/t_CO2/km; see sheet 'co2transport'
+co2_ship_co2_emissions_large: 1.49271e-05 # t_CO2/t_CO2/km; see sheet 'co2transport'
+ship_capacity_small: 4000 # t_CO2/ship; see sheet 'co2transport'
+ship_capacity_large: 10000 # t_CO2/ship; see sheet 'co2transport'
+co2_ship_cc_small_payload: 9082 # €/t_payload; see sheet 'co2transport'
+co2_ship_cc_large_payload: 5927.2 # €/t_payload; see sheet 'co2transport'
+co2_ship_om_small_payload: 434.12 # €/t_payload/yr; see sheet 'co2transport'
+co2_ship_om_large_payload: 283.32 # €/t_payload/yr; see sheet 'co2transport'
+co2_ship_fuel_cost_small: 0.00267233 # €/t_CO2/km; see sheet 'co2transport'
+co2_ship_fuel_cost_large: 0.00213787 # €/t_CO2/km; see sheet 'co2transport'
+ship_speed: 28 # km/h; see sheet 'co2transport'
+ship_handling_time: 24 # h; see sheet 'co2transport'
+ship_available_hours: 8256 # h/yr; see sheet 'co2transport'
+lifetime_co2_ship: 40 # yr; see sheet 'co2transport'
+
+# co2 liquefaction (CHP and DAC CO2)
+co2_liquefaction_eff: 1 # t/t; see sheet 'liqufication'
+co2_liquefaction_electricity_demand: -0.16 # MWh_el/t_CO2; see sheet 'liqufication'
+co2_liquefaction_om: 1.05984 # €/(t_CO2/yr)/yr; see sheet 'liqufication'
+co2_liquefaction_cc: 34.8232 # €/(t_CO2/yr); see sheet 'liqufication'
+lifetime_co2_liquefaction: 25 # yr; see sheet 'liqufication'
 
 # biomass land transport
-biomass_rail_eff: 1 #No losses during transport
-biomass_rail_el_consum: -0.000035 #MWh/t_biomass/km
-biomass_rail_mc: 0.01 # €/t_biomass transported/km
-biomass_road_eff: 1 #No losses during transport
-biomass_road_co2_emissions: 0.00008 #t_co2 emitted / t_biomass transported/km
-biomass_road_mc: 1.50 # €/t_biomass transported/km
+biomass_rail_eff: 1 # t/t; see sheet 'biomass_transport'
+biomass_rail_el_consum: -6.01852e-05 # MWh_el/t_DM/km; see sheet 'biomass_transport'
+biomass_rail_cc: 0 # €/(t_DM/yr); see sheet 'biomass_transport'
+biomass_rail_mc: 0.0545036 # €/t_DM/km; see sheet 'biomass_transport'
+biomass_road_eff: 1 # t/t; see sheet 'biomass_transport'
+biomass_road_co2_emissions: 7.1136e-05 # t_CO2/t_DM/km; see sheet 'biomass_transport'
+biomass_road_cc: 0 # €/(t_DM/yr); see sheet 'biomass_transport'
+biomass_road_mc1: 6.05467 # €/t_DM; see sheet 'biomass_transport'
+biomass_road_mc2: 0.223067 # €/t_DM/km; see sheet 'biomass_transport'
 
 # dac+electric boiler
-dac_capture_eff: 1 # Not captured co2 is immediatly released to the atmosphere
-dac_electricity_consum: -1.642 #MWh_el / t_co2; If heat supply separately: -0.216 # MWh_el / ton_co2 captured
-dac_heat_consum: -1.426 # MWh_th / ton_co2 captured; Not used currently as electric boiler supplies heat for dac
-dac_cc: 502.6647287 #€/ ton_co2 captured
-dac_mc: 0.165 # € / t_co2/year / year
-dac_co2_store_capacity: 1000 #t_co2
-#Not updated
+dac_capture_eff: 1 # t_CO2/t_CO2; see sheet 'sdac'
+dac_electricity_consum: -1.74765 # MWh_el/t_CO2; see sheet 'sdac'
+dac_heat_consum: -1.5 # MWh_th/t_CO2; see sheet 'sdac'
+dac_cc: 376.09 # €/(t_CO2/yr); see sheet 'sdac'
+dac_om: 15.7916 # €/(t_CO2/yr)/yr; see sheet 'sdac'
+lifetime_dac: 25 # yr; see sheet 'sdac'
 #heat_pump_COP: 3 #coefficient of performance
 #heat_pump_cc: 200000 #€ / MWh_el consumed
 
 
 # methanol synthesis
-methanol_synthesis_h2_demand: -0.135714286 # t_h2 / t_co2
-methanol_synthesis_electricity_demand: -0.071428571  # MWh_el / t_co2
-methanol_synthesis_efficiency: 0.655132807 # t_methanol / t_co2
-methanol_synthesis_cc: 592.1667359 # € / t_co2/year
-methanol_synthesis_mc: 15.13314992 # € / t_co2
+methanol_synthesis_h2_demand: -0.135714 # t_H2/t_CO2; see sheet 'methanol'
+methanol_synthesis_electricity_demand: -0.485714 # MWh_el/t_CO2; see sheet 'methanol'
+methanol_synthesis_efficiency: 0.714286 # t_MeOH/t_CO2; see sheet 'methanol'
+methanol_synthesis_cc: 519.103 # €/(t_CO2/yr); see sheet 'methanol'
+methanol_synthesis_om: 14.5349 # €/(t_CO2/yr)/yr; see sheet 'methanol'
+lifetime_methanol_synthesis: 30 # yr; see sheet 'methanol'
+methanol_synthesis_mc: 0 # €/t_CO2; see sheet 'methanol'
+methanol_synthesis_co2_emissions: 1 # t_CO2/t_CO2; see sheet 'methanol'
+methanol_co2_emissions: 1.37349 # t_CO2/t_MeOH; see sheet 'methanol'
 
 # power to jet fuel
-power_to_jet_fuel_electricity_demand: 6.833206204 # MWh_el / t_co2
-power_to_jet_fuel_efficiency: 0.263157895  # t_jet_fuel / t_co2
-power_to_jet_fuel_cc: 1312.5 # € / t_co2/year
-power_to_jet_fuel_mc: 70.06578947 # € / t_co2
+power_to_jet_fuel_electricity_demand: -7.83476 # MWh_el/t_CO2; see sheet 'Jet fuel'
+power_to_jet_fuel_efficiency: 0.25641 # t_FT/t_CO2; see sheet 'Jet fuel'
+power_to_jet_fuel_cc: 1416.41 # €/(t_CO2/yr); see sheet 'Jet fuel'
+power_to_jet_fuel_om: 53.1155 # €/(t_CO2/yr)/yr; see sheet 'Jet fuel'
+power_to_jet_fuel_mc: 17.7052 # €/t_CO2; see sheet 'Jet fuel'
+lifetime_power_to_jet_fuel: 25 # yr; see sheet 'Jet fuel'
+power_to_jet_fuel_co2_emissions: 1 # t_CO2/t_CO2; see sheet 'Jet fuel'
+jet_fuel_co2_emissions: 3.11025 # t_CO2/t_jet; see sheet 'Jet fuel'
+
+# biomass to jet fuel, Data from DEA
+biomass_to_jet_fuel_cc: 661.707 # €/(t_DM/yr); see sheet 'Jet fuel'
+biomass_to_jet_fuel_om: 17.6455 # €/(t_DM/yr)/yr; see sheet 'Jet fuel'
+biomass_to_jet_fuel_mc: 1.44373 # €/t_DM; see sheet 'Jet fuel'
+lifetime_biomass_to_jet_fuel: 25 # yr; see sheet 'Jet fuel'
+biomass_to_jet_fuel_electricity: 0.077037 # MWh_el/t_DM; see sheet 'Jet fuel'
+biomass_to_jet_fuel_efficiency: 0.161233 # t_jet/t_DM; see sheet 'Jet fuel'
+biomass_to_jet_fuel_co2_emissions: 1.86869 # t_CO2/t_DM; see sheet 'Jet fuel'

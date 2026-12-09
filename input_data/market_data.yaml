@@ -1,18 +1,28 @@
 # electricity
-electricity_market_price: 89 # € / MWh_el
-electricity_load: 100 # MW / year
+electricity_market_price: 85.7865 # €/MWh_el; see sheet 'market'
+electricity_market_price_range: [10, 125]
+electricity_grid_fee: 0.25 # share of the purchase price (-), export earns price x (1 - fee); see sheet 'market'
 
-# heat
-heat_load_chpccs: 100 # MW / year
-
-biomass_potential: 1000   # MWh of biomass available in every snapshot (generator) and initially (store)
-biomass_mc: 158.33 #€ / t_biomass
-
-#hydrogen
-hydrogen_mc: 7150 # € / t_hydrogen
-
-# methanol
-methanol_demand: 100 # t_methanol / year
+# biomass
+biomass_price: 155.202 # €/t_DM; see sheet 'market'
+biomass_price_range: [100, 300]
+biomass_availability: 1000000 # t_DM/yr; see sheet 'market'
+biomass_availability_range: [50000, 1000000] # t_DM/yr; see sheet 'market'
 
 # jet fuel
-jet_fuel_demand: 100 # t_jet_fuel / year
+jet_fuel_demand: 50000 # t_jet_fuel / year
+jet_fuel_demand_range: [0, 100000]
+fossil_jet_fuel_price: 738.18 # €/t_jet; see sheet 'market'
+fossil_jet_fuel_price_range: [610, 2000] # €/t_jet_fuel; IATA 2025 average to Oct 2026 Europe peak, see sheet 'market'
+
+
+# carbon credit
+carbon_credit_price: 82.0334 # €/t_CO2; see sheet 'market'
+carbon_credit_price_range: [60, 140]
+
+#hydrogen
+hydrogen_mc: 5519.16 # €/t_H2; see sheet 'hydrogen'
+
+# methanol
+methanol_price: 535 # €/t_MeOH; see sheet 'market'
+methanol_demand: 0 # t_MeOH/yr; see sheet 'market'

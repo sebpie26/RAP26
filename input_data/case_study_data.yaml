@@ -1,7 +1,19 @@
-snapshots: 3
-co2_transport_land_distance: 1000 #km
-co2_transport_sea_distance: 1000 #km
-biomass_transport_distance: 100 #km
+snapshots: 1
+discount_rate: 0.05
+co2_transport_land_distance: 
+        chp: 25 #km
+        dac: 25 #km
+co2_transport_sea_distance: 500 #km
+biomass_transport_distance:
+        chp: 100 #km
+        jet fuel: 100 #km
 CCU_extension: {
         methanol_synthesis: False,
-        power_to_jet_fuel: False}
+        power_to_jet_fuel: True,
+        biomass_to_jet_fuel: True,
+        }
+co2_rail_transport: True
+pipeline_onshore_co2_transport: True
+pipeline_offshore_co2_transport: True
+co2_target: 0 # t_CO2 left in the atmosphere at the end (negative = net removal)
+co2_target_range: [-40000, 0] # t_CO2; user decision 3 Dec 2026
